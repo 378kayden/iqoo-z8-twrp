@@ -105,7 +105,16 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
           source build/envsetup.sh
-          lunch twrp_${DEVICE}-eng 2>&1 | tee build.log
+          # lunch must run in THIS shell: piping it (lunch ... | tee) runs it in a
+          # subshell and silently drops TARGET_PRODUCT/TARGET_DEVICE, which makes
+          # mka fall back to the default product (aosp_arm) and build nothing useful.
+          lunch twrp_${DEVICE}-eng > lunch.log 2>&1
+          cat lunch.log | tee build.log
+          echo "TARGET_PRODUCT=$TARGET_PRODUCT TARGET_DEVICE=$TARGET_DEVICE VARIANT=$TARGET_BUILD_VARIANT" | tee -a build.log
+          if [ "$TARGET_DEVICE" != "$DEVICE" ]; then
+            echo "::error::lunch selected '${TARGET_DEVICE}', expected '${DEVICE}'"
+            exit 1
+          fi
           mka $TARGET -j4 2>&1 | tee -a build.log
 
       - name: Collect and verify image
