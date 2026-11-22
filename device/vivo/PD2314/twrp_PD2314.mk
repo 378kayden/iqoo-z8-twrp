@@ -21,7 +21,8 @@ PRODUCT_PROPERTY_OVERRIDES += \
 # ---------------------------------------------------------------------------
 # A recovery-only product installs its binaries into system/ and root/, which
 # AOSP's mainline/generic products declare as their artifact path requirement.
-# ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST is not enough here (unused entries are
-# also fatal), so the whole check is disabled for this product.
-# NOTE: must be empty, not "false" - the build only tests for non-emptiness.
-PRODUCT_ENFORCE_ARTIFACT_PATH_REQUIREMENTS :=
+# Whitelist exactly those two prefixes (every entry must actually match a file,
+# otherwise the build complains about redundant allowed-list entries).
+PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST += \
+    system/% \
+    root/%
