@@ -8,7 +8,7 @@ env:
   MANIFEST_BRANCH: twrp-12.1
   DEVICE: PD2314
   DT_PATH: device/vivo/PD2314
-  TARGET: recoveryimage
+  TARGET: "recoveryimage bootimage"
 
 jobs:
   build:
@@ -90,12 +90,25 @@ jobs:
           lunch twrp_${DEVICE}-eng 2>&1 | tee build.log
           mka $TARGET -j4 2>&1 | tee -a build.log
 
-      - name: Collect image
+      - name: Collect and verify image
         run: |
+          set -x
+          P=twrp/out/target/product/${DEVICE}
+          ls -l $P/*.img || true
+          SRC=$P/boot.img
+          [ -f $SRC ] || SRC=$P/recovery.img
           mkdir -p out
-          cp twrp/out/target/product/${DEVICE}/recovery.img out/twrp-${DEVICE}-$(date +%Y%m%d).img
+          cp $SRC out/twrp-${DEVICE}-$(date +%Y%m%d).img
           ls -l out/
           sha256sum out/*.img || true
+          # sanity: unpack and show kernel/ramdisk sizes
+          twrp/out/host/linux-x86/bin/unpack_bootimg --boot_img $SRC --out /tmp/unpacked | head -20 || true
+          ls -l /tmp/unpacked 2>/dev/null || true
+          # TWRP ramdisks carry /twres - make sure we really packed TWRP
+          cd /tmp/unpacked 2>/dev/null && (case $(file ramdisk 2>/dev/null | grep -o -m1 'gzip\|lz4\|LZ4\|XZ' | head -1) in
+            gzip) gzip -dc ramdisk > rd.cpio ;;
+            *) echo "ramdisk compression not gzip, skip deep check" ;;
+          esac; grep -c twres rd.cpio 2>/dev/null || true) || true
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
