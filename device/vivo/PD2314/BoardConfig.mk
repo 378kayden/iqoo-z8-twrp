@@ -6,19 +6,17 @@
 DEVICE_PATH := device/vivo/PD2314
 
 # ---------------------------------------------------------------- Architecture
+# 64-bit only: the device is arm64 and a dual-arch build needs far more RAM/disk
+# than a GitHub runner reliably has (it got OOM-killed at ~38 min once already).
 TARGET_ARCH := arm64
 TARGET_ARCH_VARIANT := armv8-2a
 TARGET_CPU_ABI := arm64-v8a
 TARGET_CPU_VARIANT := cortex-a55
-
-TARGET_2ND_ARCH := arm
-TARGET_2ND_ARCH_VARIANT := armv8-2a
-TARGET_2ND_CPU_ABI := armeabi-v7a
-TARGET_2ND_CPU_ABI2 := armeabi
-TARGET_2ND_CPU_VARIANT := cortex-a55
+TARGET_CPU_ABI2 :=
 
 TARGET_USES_64_BIT_BINDER := true
 TARGET_SUPPORTS_64_BIT_APPS := true
+TARGET_SUPPORTS_32_BIT_APPS := false
 TARGET_IS_64_BIT := true
 TARGET_BOARD_SUFFIX := _64
 
