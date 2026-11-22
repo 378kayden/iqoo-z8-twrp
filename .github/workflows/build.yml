@@ -82,12 +82,13 @@ jobs:
 
       - name: Build
         run: |
+          set -o pipefail
           cd twrp
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
           source build/envsetup.sh
-          lunch twrp_${DEVICE}-eng
-          mka $TARGET -j4 2>&1 | tail -n 200
+          lunch twrp_${DEVICE}-eng 2>&1 | tee build.log
+          mka $TARGET -j4 2>&1 | tee -a build.log
 
       - name: Collect image
         run: |
@@ -108,5 +109,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-log
-          path: twrp/out/verbose.log.gz
+          path: |
+            twrp/build.log
+            twrp/out/verbose.log.gz
+            twrp/out/error.log
+          if-no-files-found: ignore
           retention-days: 7
