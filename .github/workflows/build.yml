@@ -75,6 +75,24 @@ jobs:
             echo "::error::fastbootd unlock patch pattern not found"; exit 1
           fi
 
+      - name: Patch TWRP theme fallback
+        run: |
+          cd twrp
+          F=bootable/recovery/gui/libguitwrp_defaults.go
+          python3 - "$F" <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p).read()
+          old = '\treturn getMakeVars(ctx, "TW_THEME")\n}'
+          new = '\tt := getMakeVars(ctx, "TW_THEME")\n\tif t == "" {\n\t\tt = "portrait_hdpi"\n\t}\n\treturn t\n}'
+          if old in s:
+              open(p, "w").write(s.replace(old, new, 1))
+              print("theme fallback patched -> portrait_hdpi")
+          else:
+              print("::error::theme patch pattern not found")
+              sys.exit(1)
+          PY
+
       - name: Set swap space
         uses: pierotofy/set-swap-space@master
         with:
@@ -116,6 +134,24 @@ jobs:
           name: twrp-${{ env.DEVICE }}
           path: out/*.img
           retention-days: 30
+
+      - name: Dump soong vendor vars (diagnostics)
+        if: always()
+        run: |
+          F=twrp/out/soong/soong.variables
+          if [ -f "$F" ]; then
+            python3 - "$F" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1]))
+          v = d.get("VendorVars", {})
+          print("namespaces:", list(v.keys()))
+          tv = v.get("twrpVarsPlugin", {})
+          for k in ["TW_THEME", "TW_CUSTOM_THEME", "TARGET_SCREEN_WIDTH", "TARGET_SCREEN_HEIGHT", "DEVICE_RESOLUTION", "TW_EXTRA_LANGUAGES"]:
+              print("  %-24s = %r" % (k, tv.get(k)))
+          PY
+          else
+            echo "soong.variables not generated"
+          fi
 
       - name: Upload build log on failure
         if: failure()
