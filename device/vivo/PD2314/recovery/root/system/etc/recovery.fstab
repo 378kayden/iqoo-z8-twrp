@@ -1,0 +1,18 @@
+# Android fstab file - vivo iQOO Z8 (PD2314) / mt6895 / Android 13
+# <src>                          <mnt_point>   <type>  <mnt_flags and options>     <fs_mgr_flags>
+
+system                           /system       erofs   ro                          wait,slotselect,logical,first_stage_mount
+system                           /system       ext4    ro                          wait,slotselect,logical,first_stage_mount
+vendor                           /vendor       erofs   ro                          wait,slotselect,logical,first_stage_mount
+vendor                           /vendor       ext4    ro                          wait,slotselect,logical,first_stage_mount
+product                          /product      erofs   ro                          wait,slotselect,logical,first_stage_mount
+product                          /product      ext4    ro                          wait,slotselect,logical,first_stage_mount
+vendor_dlkm                      /vendor_dlkm  erofs   ro                          wait,slotselect,logical,first_stage_mount
+odm_dlkm                         /odm_dlkm     erofs   ro                          wait,slotselect,logical,first_stage_mount
+
+/dev/block/by-name/metadata      /metadata     ext4    noatime,nosuid,nodev,discard wait,check,formattable,first_stage_mount
+
+/dev/block/by-name/userdata      /data         f2fs    noatime,nosuid,nodev,discard,noflush_merge,fsync_mode=nobarrier,reserve_root=134217,resgid=1065,checkpoint_merge,inline_xattr,inline_data,inlinecrypt wait,check,formattable,quota,latemount,resize,reservedsize=128m,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized,keydirectory=/metadata/vold/metadata_encryption,fsverity
+
+/dev/block/by-name/misc          /misc         emmc    defaults                    defaults
+/dev/block/by-name/persist       /persist      ext4    noatime,nosuid,nodev,barrier=1  wait

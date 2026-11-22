@@ -1,0 +1,14 @@
+# vivo iQOO Z8 (PD2314) - mt6895
+on init
+    setprop sys.usb.configfs 1
+    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
+
+on fs
+    install_keyring
+
+on post-fs
+    # mtk by-name path used by TWRP's device mapper
+    symlink /dev/block/platform/bootdevice /dev/block/bootdevice
+
+on boot
+    setprop sys.usb.config adb

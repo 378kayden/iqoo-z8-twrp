@@ -1,0 +1,61 @@
+# TWRP partition flags - vivo iQOO Z8 (PD2314) / mt6895
+# <mnt_point>     <type>  <device>                            <device2>  <flags>
+
+/metadata         ext4    /dev/block/by-name/metadata                    flags=display="Metadata"
+/data             f2fs    /dev/block/by-name/userdata                    flags=fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized
+
+# Boot chain (TWRP itself lives in boot)
+/boot             emmc    /dev/block/by-name/boot                        flags=display="Boot";slotselect;backup=1;flashimg=1
+/init_boot        emmc    /dev/block/by-name/init_boot                   flags=display="Init_Boot";slotselect;backup=1;flashimg=1
+/vendor_boot      emmc    /dev/block/by-name/vendor_boot                 flags=display="Vendor_Boot";slotselect;backup=1;flashimg=1
+/dtbo             emmc    /dev/block/by-name/dtbo                        flags=display="Dtbo";slotselect;backup=1;flashimg=1
+/logo             emmc    /dev/block/by-name/logo                        flags=display="Logo";slotselect;backup=1;flashimg=1
+/misc             emmc    /dev/block/by-name/misc                        flags=display="Misc";backup=1
+
+# Verified boot (kept for reference / restore only)
+/vbmeta           emmc    /dev/block/by-name/vbmeta                      flags=display="Vbmeta";slotselect;backup=1;flashimg=1
+/vbmeta_system    emmc    /dev/block/by-name/vbmeta_system               flags=display="Vbmeta_System";slotselect;backup=1;flashimg=1
+/vbmeta_vendor    emmc    /dev/block/by-name/vbmeta_vendor               flags=display="Vbmeta_Vendor";slotselect;backup=1;flashimg=1
+/vbmeta_oem       emmc    /dev/block/by-name/vbmeta_oem                  flags=display="Vbmeta_Oem";slotselect;flashimg=1
+/vbmeta_vgc       emmc    /dev/block/by-name/vbmeta_vgc                  flags=display="Vbmeta_Vgc";slotselect;flashimg=1
+
+# Super (dynamic partitions)
+/super            emmc    /dev/block/by-name/super                       flags=display="Super";flashimg=1
+
+# Persistent firmware / calibration - BACK THESE UP
+/persist          ext4    /dev/block/by-name/persist                     flags=display="Persist"
+/persist_image    emmc    /dev/block/by-name/persist                     flags=display="Persist";backup=1;flashimg=1
+/nvram            emmc    /dev/block/by-name/nvram                       flags=display="Nvram";backup=1;flashimg=1
+/nvdata           ext4    /dev/block/by-name/nvdata                      flags=display="Nvdata"
+/nvdata_image     emmc    /dev/block/by-name/nvdata                      flags=display="Nvdata";backup=1;flashimg=1
+/nvcfg            ext4    /dev/block/by-name/nvcfg                       flags=display="Nvcfg"
+/protect_f        ext4    /dev/block/by-name/protect1                    flags=display="Protect_F"
+/protect_s        ext4    /dev/block/by-name/protect2                    flags=display="Protect_S"
+/proinfo          emmc    /dev/block/by-name/proinfo                     flags=display="Proinfo";backup=1;flashimg=1
+/para             emmc    /dev/block/by-name/para                        flags=display="Para"
+/seccfg           emmc    /dev/block/by-name/seccfg                      flags=display="Seccfg";backup=1;flashimg=1
+/frp              emmc    /dev/block/by-name/frp                         flags=display="FRP"
+/expdb            emmc    /dev/block/by-name/expdb                       flags=display="Expdb"
+/tee1             emmc    /dev/block/by-name/tee_a                       flags=display="Tee";slotselect;backup=1;flashimg=1
+/boot_para        emmc    /dev/block/by-name/boot_para                   flags=display="Boot_Para";backup=1;flashimg=1
+/dram_para        emmc    /dev/block/by-name/dram_para                   flags=display="Dram_Para";backup=1;flashimg=1
+
+# Bootloader (DANGEROUS - do not touch unless you know why)
+/bootloader       emmc    /dev/block/by-name/lk                        flags=display="LK";slotselect;backup=1;flashimg=1
+
+# Modem / DSP firmware
+/md1img           emmc    /dev/block/by-name/md1img                      flags=display="Md1img";slotselect;backup=1;flashimg=1
+/md1dsp           emmc    /dev/block/by-name/md1dsp                      flags=display="Md1dsp";slotselect;backup=1;flashimg=1
+/spmfw            emmc    /dev/block/by-name/spmfw                       flags=display="Spmfw";slotselect;flashimg=1
+/scp              emmc    /dev/block/by-name/scp                         flags=display="Scp";slotselect;flashimg=1
+/sspm             emmc    /dev/block/by-name/sspm                        flags=display="Sspm";slotselect;flashimg=1
+/mcupm            emmc    /dev/block/by-name/mcupm                       flags=display="Mcupm";slotselect;flashimg=1
+/dpm              emmc    /dev/block/by-name/dpm                         flags=display="Dpm";slotselect;flashimg=1
+/gz               emmc    /dev/block/by-name/gz                          flags=display="Gz";slotselect;flashimg=1
+/audio_dsp        emmc    /dev/block/by-name/audio_dsp                   flags=display="Audio_Dsp";slotselect;flashimg=1
+/pi_img           emmc    /dev/block/by-name/pi_img                      flags=display="Pi_Img";slotselect;flashimg=1
+/connsys_wifi     emmc    /dev/block/by-name/connsys_wifi                flags=display="Connsys_Wifi";slotselect;flashimg=1
+/connsys_bt       emmc    /dev/block/by-name/connsys_bt                  flags=display="Connsys_Bt";slotselect;flashimg=1
+
+# USB OTG
+/usb_otg          auto    /dev/block/sdd1                               flags=display="USB-OTG";storage;wipeingui;removable;fsflags=utf8
