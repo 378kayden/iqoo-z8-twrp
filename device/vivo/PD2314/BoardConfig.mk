@@ -129,8 +129,11 @@ TW_HAS_NO_RECOVERY_PARTITION := true
 TW_CUSTOM_CPU_TEMP_PATH := "/sys/class/thermal/thermal_zone0/temp"
 RECOVERY_SDCARD_ON_DATA := true
 
-# Phase 1: no FBE decryption (vivo keymaster lives in TEE, blobs not wired up yet)
-TW_INCLUDE_CRYPTO := false
+# Phase 2: enable FBE + metadata decryption (AOSP12 vold already speaks AIDL KeyMint)
+TW_INCLUDE_CRYPTO := true
+TW_INCLUDE_CRYPTO_FBE := true
+TW_INCLUDE_FBE_METADATA_DECRYPT := true
+BOARD_USES_METADATA_PARTITION := true
 
 # Debug
 TARGET_USES_LOGD := true
