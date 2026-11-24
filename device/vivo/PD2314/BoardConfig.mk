@@ -31,6 +31,9 @@ TARGET_USES_UEFI := true
 
 TARGET_OTA_ASSERT_DEVICE := PD2314,V2314A
 
+# A/B + dynamic partitions: TWRP needs this to resolve _a slot and logical partitions
+AB_OTA_UPDATER := true
+
 # Minimal-manifest build hacks
 ALLOW_MISSING_DEPENDENCIES := true
 BUILD_BROKEN_DUP_RULES := true
