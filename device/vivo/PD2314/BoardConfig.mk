@@ -33,6 +33,7 @@ TARGET_OTA_ASSERT_DEVICE := PD2314,V2314A
 
 # A/B + dynamic partitions: TWRP needs this to resolve _a slot and logical partitions
 AB_OTA_UPDATER := true
+AB_OTA_PARTITIONS := boot dtbo init_boot odm_dlkm product system vbmeta vbmeta_system vendor vendor_dlkm vendor_boot
 
 # Minimal-manifest build hacks
 ALLOW_MISSING_DEPENDENCIES := true
