@@ -95,6 +95,22 @@ jobs:
               sys.exit(1)
           PY
 
+      - name: Patch TWRP to auto-enable MTP at boot
+        run: |
+          cd twrp
+          F=bootable/recovery/twrp.cpp
+          python3 - "$F" <<PY
+          import sys
+          p = sys.argv[1]
+          s = open(p).read()
+          old = "\tGUIConsole::Translate_Now();\n"
+          new = old + "\n#ifdef TW_HAS_MTP\n\t// PD2314 patch: auto-enable MTP at boot\n\tif (DataManager::GetIntValue(\"tw_mtp_enabled\"))\n\t\tPartitionManager.Enable_MTP();\n#endif\n"
+          if old in s and "PD2314 patch: auto-enable MTP" not in s:/n              open(p, "w").write(s.replace(old, new, 1))
+              print("auto MTP patch applied")
+          else:/n              print("::error::auto MTP patch anchor not found")
+              sys.exit(1)
+          PY
+
       - name: Set up 8G swap (manual, more reliable than the action)
         run: |
           sudo swapoff -a || true
