@@ -38,18 +38,25 @@ if 'PD2314 auto MTP: start' not in src:
 if 'PD2314 OTG hotplug' not in src:
     helper = '''
 // PD2314 OTG hotplug watcher: TWRP caches partition sizes at boot, so hot-plugged
-// USB drives show 0MB and stay selected after removal. Re-scan on every change.
+// USB drives show 0MB and remain selected after removal. Re-scan on every change.
 #include <sys/stat.h>
+static bool pd2314_otg_present(void) {
+	for (char c = 'd'; c <= 'z'; ++c) {
+		char p[32];
+		snprintf(p, sizeof(p), "/dev/block/sd%c", c);
+		struct stat st;
+		if (stat(p, &st) == 0)
+			return true;
+	}
+	return false;
+}
+
 static void pd2314_otg_watch(void) {
-	bool last_present = false;
+	// 等 GUI 完全起来（Update_System_Details 内部会调用 gui_msg）
+	sleep(8);
+	bool last_present = pd2314_otg_present(); // 初始状态不算变化
 	while (true) {
-		bool present = false;
-		for (char c = 'd'; c <= 'z'; ++c) {
-			char p[32];
-			snprintf(p, sizeof(p), "/dev/block/sd%c", c);
-			struct stat st;
-			if (stat(p, &st) == 0) { present = true; break; }
-		}
+		bool present = pd2314_otg_present();
 		if (present != last_present) {
 			LOGINFO("PD2314 OTG hotplug: present=%d\\n", present ? 1 : 0);
 			PartitionManager.Update_System_Details();
