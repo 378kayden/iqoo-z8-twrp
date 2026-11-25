@@ -23,16 +23,38 @@ if 'PD2314 auto MTP: start' not in src:
     ins = [
         '',
         '#ifdef TW_HAS_MTP',
-        '\t// PD2314 auto MTP: start MTP server right after language load',
-        '\tLOGINFO("PD2314 auto MTP: start\\n");',
-        '\tif (!PartitionManager.Enable_MTP())',
-        '\t\tLOGINFO("PD2314 auto MTP: enable failed\\n");',
+        '\t// PD2314 auto MTP: functionfs 必须"先就绪、后绑定"，否则 gadget 绑定失败会让整条 USB 失联',
+        '\tstd::thread([](){',
+        '\t\tsleep(6);',
+        '\t\tLOGINFO("PD2314 auto MTP: start\\n");',
+        '\t\tsystem("mkdir -p /config/usb_gadget/g1/functions/ffs.mtp");',
+        '\t\tsystem("mkdir -p /dev/usb-ffs/mtp");',
+        '\t\tsystem("mount | grep -q \' /dev/usb-ffs/mtp \' || mount -t functionfs mtp /dev/usb-ffs/mtp");',
+        '\t\tif (!PartitionManager.Enable_MTP()) {',
+        '\t\t\tLOGINFO("PD2314 auto MTP: enable failed\\n");',
+        '\t\t\treturn;',
+        '\t\t}',
+        '\t\tchar rdy[8] = {0};',
+        '\t\tfor (int i = 0; i < 50; ++i) {',
+        '\t\t\tproperty_get("sys.usb.ffs.mtp.ready", rdy, "0");',
+        '\t\t\tif (rdy[0] == \'1\') break;',
+        '\t\t\tusleep(100000);',
+        '\t\t}',
+        '\t\tif (rdy[0] != \'1\') {',
+        '\t\t\tLOGINFO("PD2314 auto MTP: not ready, keep adb only\\n");',
+        '\t\t\treturn;',
+        '\t\t}',
+        '\t\tLOGINFO("PD2314 auto MTP: bind\\n");',
+        '\t\tsystem("sh -c \'CFG=$(ls -d /config/usb_gadget/g1/configs/*/ | head -1); for n in 1 2 3 4 5 6; do '
+        'if [ ! -e $CFG/f$n ]; then ln -s /config/usb_gadget/g1/functions/ffs.mtp $CFG/f$n; break; fi; done; '
+        'echo none > /config/usb_gadget/g1/UDC; sleep 1; echo 11201000.usb0 > /config/usb_gadget/g1/UDC\'");',
+        '\t}).detach();',
         '#endif',
     ]
     lines[idx + 1:idx + 1] = ins
     src = '\n'.join(lines)
     changed = True
-    print('auto MTP patch applied')
+    print('auto MTP patch applied (deferred bind)')
 
 # ---- patch 2: OTG hotplug watcher ----
 if 'PD2314 OTG hotplug' not in src:
