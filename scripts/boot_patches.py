@@ -30,6 +30,7 @@ if 'PD2314 auto MTP: start' not in src:
         '\t\tsystem("mkdir -p /config/usb_gadget/g1/functions/ffs.mtp");',
         '\t\tsystem("mkdir -p /dev/usb-ffs/mtp");',
         '\t\tsystem("mount | grep -q \' /dev/usb-ffs/mtp \' || mount -t functionfs mtp /dev/usb-ffs/mtp");',
+        '\t\tPartitionManager.Disable_MTP();   // PD2314: TWRP auto-enabled instance died on missing ep0, force restart',
         '\t\tif (!PartitionManager.Enable_MTP()) {',
         '\t\t\tLOGINFO("PD2314 auto MTP: enable failed\\n");',
         '\t\t\treturn;',
