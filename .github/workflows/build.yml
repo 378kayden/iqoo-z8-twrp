@@ -95,10 +95,10 @@ jobs:
               sys.exit(1)
           PY
 
-      - name: Patch TWRP to auto-enable MTP at boot
+      - name: Patch TWRP OTG hotplug watcher (MTP auto-start disabled)
         run: |
           python3 scripts/boot_patches.py twrp/bootable/recovery/twrp.cpp
-          grep -n 'PD2314 auto MTP: start' twrp/bootable/recovery/twrp.cpp; grep -n 'PD2314 OTG hotplug' twrp/bootable/recovery/twrp.cpp
+          grep -n 'PD2314 OTG hotplug' twrp/bootable/recovery/twrp.cpp
 
       - name: Patch TWRP to clear stale removable sizes
         run: |
