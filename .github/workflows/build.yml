@@ -105,6 +105,13 @@ jobs:
           python3 scripts/clear_stale_size.py twrp/bootable/recovery/partition.cpp
           grep -n -A3 "PD2314 clear stale size" twrp/bootable/recovery/partition.cpp
 
+      - name: Patch screenshot location and super display name
+        run: |
+          python3 scripts/fix_screenshot.py twrp/bootable/recovery/gui/action.cpp
+          python3 scripts/fix_super_name.py twrp/bootable/recovery/partitionmanager.cpp
+          grep -n "PD2314 fixed screenshot location" twrp/bootable/recovery/gui/action.cpp
+          grep -n "PD2314 plain super name" twrp/bootable/recovery/partitionmanager.cpp
+
       - name: Set up 8G swap (manual, more reliable than the action)
         run: |
           sudo swapoff -a || true
