@@ -5,7 +5,7 @@ import sys
 path = sys.argv[1]
 src = open(path).read()
 
-if 'PD2314 auto MTP' in src:
+if 'PD2314 auto MTP: start' in src:
     print('auto MTP patch already applied')
     sys.exit(0)
 
@@ -24,10 +24,10 @@ ins = [
     '',
     '#ifdef TW_HAS_MTP',
     '\t// PD2314 auto MTP: start MTP server right after language load',
-    '\tif (DataManager::GetIntValue("tw_mtp_enabled")) {',
-    '\t\tif (!PartitionManager.Enable_MTP())',
-    '\t\t\tLOGINFO("auto MTP: enable failed\\n");',
-    '\t}',
+    '\t// (persist values are not loaded yet at this point, so do it unconditionally)',
+    '\tLOGINFO("PD2314 auto MTP: start\\n");',
+    '\tif (!PartitionManager.Enable_MTP())',
+    '\t\tLOGINFO("PD2314 auto MTP: enable failed\\n");',
     '#endif',
 ]
 lines[idx + 1:idx + 1] = ins
