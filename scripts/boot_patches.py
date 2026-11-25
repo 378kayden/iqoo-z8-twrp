@@ -34,7 +34,7 @@ if 'PD2314 auto MTP: start' not in src:
         '\t\t\tLOGINFO("PD2314 auto MTP: enable failed\\n");',
         '\t\t\treturn;',
         '\t\t}',
-        '\t\tchar rdy[8] = {0};',
+        '\t\tchar rdy[PROP_VALUE_MAX] = {0};',
         '\t\tfor (int i = 0; i < 50; ++i) {',
         '\t\t\tproperty_get("sys.usb.ffs.mtp.ready", rdy, "0");',
         '\t\t\tif (rdy[0] == \'1\') break;',
