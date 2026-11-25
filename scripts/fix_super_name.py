@@ -33,7 +33,7 @@ old = """	superPartition->Backup_Display_Name = "Super (";
 	superPartition->Backup_Display_Name += ")";
 """
 
-new = """	superPartition->Backup_Display_Name = "super"; // PD2314 plain super name, no child list
+new = """	superPartition->Backup_Display_Name = "Super"; // PD2314 plain super name, no child list
 """
 
 if old not in src:
