@@ -10,7 +10,9 @@ src = open(path).read()
 changed = False
 
 # ---- patch 1: auto MTP ----
-if 'PD2314 auto MTP: start' not in src:
+# PD2314: MTP 自动启动已停用（启动期切 mtp,adb 会让 adb 失联）。改为手动：
+# wrapper 已预挂 functionfs，TWRP 挂载菜单里手动开 MTP 即可。
+if False and 'PD2314 auto MTP: start' not in src:
     lines = src.split('\n')
     idx = None
     for i, l in enumerate(lines):
