@@ -95,20 +95,14 @@ jobs:
               sys.exit(1)
           PY
 
-      - name: Patch TWRP OTG hotplug watcher (MTP auto-start disabled)
+      - name: Patch TWRP OTG hotplug watcher
         run: |
           python3 scripts/boot_patches.py twrp/bootable/recovery/twrp.cpp
           grep -n 'PD2314 OTG hotplug' twrp/bootable/recovery/twrp.cpp
 
-      - name: Disable MTP auto-start at boot
-        run: |
-          python3 scripts/fix_mtp_default.py twrp/bootable/recovery/twrp.cpp
-          grep -n 'PD2314 no auto MTP' twrp/bootable/recovery/twrp.cpp
-
-      - name: Patch TWRP to clear stale removable sizes
-        run: |
-          python3 scripts/clear_stale_size.py twrp/bootable/recovery/partition.cpp
-          grep -n -A3 "PD2314 clear stale size" twrp/bootable/recovery/partition.cpp
+      # 注意：这里刻意不调用 fix_mtp_default.py —— 保留 TWRP 原生开机自启 MTP。
+      # 2026-11-26 实机验证：ramdisk 侧已补齐 sys.usb.controller、ffs.mtp 功能实例与
+      # functionfs，MTP 自启不再会把整条 USB 打死（v96 冷启动 22s 自动出 MTP）。
 
       - name: Patch screenshot location and super display name
         run: |
