@@ -111,6 +111,9 @@ jobs:
           grep -n "PD2314 fixed screenshot location" twrp/bootable/recovery/gui/action.cpp
           grep -n "PD2314 plain super name" twrp/bootable/recovery/partitionmanager.cpp
 
+      - name: Release Trustonic before formatting Data
+        run: python3 scripts/fix_format_data.py twrp/bootable/recovery/partition.cpp
+
       - name: Set up 8G swap (manual, more reliable than the action)
         run: |
           sudo swapoff -a || true
@@ -149,6 +152,9 @@ jobs:
         run: |
           set -x
           P=twrp/out/target/product/${DEVICE}
+          if ! test -s "$P/recovery/root/system/bin/pd2314-pre-format-data.sh"; then
+            echo "::error::PD2314 pre-format helper missing from recovery ramdisk"; exit 1
+          fi
           ls -l $P/*.img || true
           SRC=$P/boot.img
           [ -f $SRC ] || SRC=$P/recovery.img
