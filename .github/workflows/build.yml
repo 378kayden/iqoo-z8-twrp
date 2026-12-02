@@ -114,6 +114,12 @@ jobs:
       - name: Release Trustonic before formatting Data
         run: python3 scripts/fix_format_data.py twrp/bootable/recovery/partition.cpp
 
+      - name: Stop MTP from stealing fastboot mode
+        run: |
+          python3 scripts/fix_fastboot_mtp.py twrp/bootable/recovery/gui/action.cpp twrp/bootable/recovery/partitionmanager.cpp
+          grep -n "MTP skipped in fastboot mode" twrp/bootable/recovery/partitionmanager.cpp
+          grep -n "tw_mtp_enabled", 0" twrp/bootable/recovery/gui/action.cpp
+
       - name: Set up 8G swap (manual, more reliable than the action)
         run: |
           sudo swapoff -a || true
