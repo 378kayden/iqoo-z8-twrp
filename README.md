@@ -1,6 +1,6 @@
 # iQOO Z8 TWRP（PD2314 / MT6895）
 
-[![build](https://github.com/378kayden/iqoo-z8-twrp/actions/workflows/build.yml/badge.svg?branch=pd2314-format-data-fix)](https://github.com/378kayden/iqoo-z8-twrp/actions/workflows/build.yml)
+[![build](https://github.com/378kayden/iqoo-z8-twrp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/378kayden/iqoo-z8-twrp/actions/workflows/build.yml)
 
 iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI 构建。
 TWRP 刷入 **boot_a**（该机没有独立 recovery 分区，boot_a 承载 recovery ramdisk）。
@@ -55,7 +55,7 @@ curl -X POST \
   -H "Authorization: token <PAT>" \
   -H "Accept: application/vnd.github+json" \
   https://api.github.com/repos/378kayden/iqoo-z8-twrp/actions/workflows/build.yml/dispatches \
-  -d '{"ref":"pd2314-format-data-fix"}'
+  -d '{"ref":"main"}'
 ```
 
 产物 `twrp-PD2314-<date>.img`（约 49MB，纯 recovery 镜像），需再用本地脚本把 ramdisk 定制
