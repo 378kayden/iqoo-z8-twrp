@@ -3,7 +3,10 @@
 [![build](https://github.com/378kayden/iqoo-z8-twrp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/378kayden/iqoo-z8-twrp/actions/workflows/build.yml)
 
 iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI 构建。
-TWRP 刷入 **boot_a**（该机没有独立 recovery 分区，boot_a 承载 recovery ramdisk）。
+
+本机**没有独立 recovery 分区**，recovery ramdisk 承载在 `boot` 分区内；且为 A/B 双槽
+（`boot_a` / `boot_b`、`vendor_boot_a` / `vendor_boot_b`）。因此 TWRP 要写入**当前活动槽的
+`boot` 分区**，而不是固定写 `boot_a`。
 
 ## 当前状态
 
@@ -33,16 +36,40 @@ TWRP 刷入 **boot_a**（该机没有独立 recovery 分区，boot_a 承载 reco
 | 屏幕 | 1080×2388 LCD 120Hz，density 480 |
 | 分区 | A/B + 动态分区（super 约 9.5G，virtual A/B），**无 recovery 分区** |
 | data | f2fs + FBE（inlinecrypt），metadata 加密 |
-| boot_a | 96MB，本项目的 TWRP 就装在这里 |
-| vendor_boot_a | 128MB，含约 93MB 内核模块（触控、fscrypto 等），**必须用全模块版**，否则触控/解密失效 |
+| boot_a / boot_b | 96MB / 槽，本项目的 TWRP 就装在**活动槽**的 boot 里（无独立 recovery 分区） |
+| vendor_boot_a / vendor_boot_b | 128MB / 槽，含约 93MB 内核模块（触控、fscrypto 等），**必须用全模块版**，否则触控/解密失效 |
 
 ## 刷入
 
+先确认当前活动槽，再按槽写入（本机 `slot a` 为常用槽，升级/回滚后可能是 `b`）：
+
 ```bash
-fastboot flash boot_a boot-twrp.img
-fastboot flash vendor_boot_a vendor_boot-zstd.img   # 仅从原厂固件/OTA 过来时必须
+fastboot getvar current-slot          # 输出 current-slot: a 或 b
+```
+
+显式写槽名（以活动槽为 a 为例）：
+
+```bash
+fastboot flash boot_a         boot-twrp.img
+fastboot flash vendor_boot_a  vendor_boot-zstd.img    # 仅当 vendor_boot 被原厂/OTA 覆盖过
 fastboot reboot recovery
 ```
+
+活动槽为 b 时对应换成 `boot_b` / `vendor_boot_b`。也可以省略槽名，由 fastboot 按
+`current-slot` 自动选择（**推荐**，避免刷错槽）：
+
+```bash
+fastboot flash boot         boot-twrp.img
+fastboot flash vendor_boot  vendor_boot-zstd.img
+fastboot reboot recovery
+```
+
+注意事项：
+
+- **不要刷到非活动槽**（例如当前是 a 却写 `boot_b`）：当场不生效，之后切槽会启动到未定制的镜像
+- 双启动版只刷 `boot`；`vendor_boot` 必须用全模块版（缺模块会触控失灵、解密失败）
+- 刷前备份原厂 `boot` / `vendor_boot`（`fastboot fetch` 或从官方固件提取），失败时可回退
+- 若刚线刷过官方固件或 OTA，`vendor_boot` 会被还原成缺模块的原版，需重新刷一次全模块版
 
 ## 构建
 
