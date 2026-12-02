@@ -118,9 +118,11 @@ TW_NO_SCREEN_BLANK := true
 TW_SCREEN_BLANK_ON_BOOT := true
 
 # ------------------------------------------------------------------------ TWRP
-TW_DEVICE_VERSION := PD2314-iQOOZ8-v1
+TW_DEVICE_VERSION := PD2314-iQOOZ8-v116
 TW_EXTRA_LANGUAGES := true
 TW_DEFAULT_LANGUAGE := zh_CN
+TW_HAS_MTP := true
+# 接口顺序必须是 MI_00=MTP / MI_01=ADB（Windows 的 wpdmtp/gusb INF 写死）
 TW_INCLUDE_FASTBOOTD := true
 TW_INCLUDE_REPACKTOOLS := true
 TW_INCLUDE_RESETPROP := true
