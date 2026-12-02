@@ -8,6 +8,11 @@ iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI
 （`boot_a` / `boot_b`、`vendor_boot_a` / `vendor_boot_b`）。因此 TWRP 要写入**当前活动槽的
 `boot` 分区**，而不是固定写 `boot_a`。
 
+## 开发与验证
+
+本项目由 **DeepSeek** 完成（设备树、CI 补丁、ramdisk 启动脚本与全部排障），
+所列功能均已在本机 **iQOO Z8（PD2314）真机逐项验证**，不是未测试的推测配置。
+
 ## 当前状态
 
 | 功能 | 状态 |
