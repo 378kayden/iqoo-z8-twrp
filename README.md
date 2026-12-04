@@ -41,8 +41,8 @@ iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI
 | 屏幕 | 1080×2388 LCD 120Hz，density 480 |
 | 分区 | A/B + 动态分区（super 约 9.5G，virtual A/B），**无 recovery 分区** |
 | data | f2fs + FBE（inlinecrypt），metadata 加密 |
-| boot_a / boot_b | 96MB / 槽，本项目的 TWRP 就装在**活动槽**的 boot 里（无独立 recovery 分区） |
-| vendor_boot_a / vendor_boot_b | 128MB / 槽，含约 93MB 内核模块（触控、fscrypto 等），**必须用全模块版**，否则触控/解密失效 |
+| boot_a / boot_b | 96MB / 槽，**clean boot**：GKI `5.10.269` 内核 + 极简 ramdisk（不含 TWRP）；TWRP 不在 boot 里 |
+| vendor_boot_a / vendor_boot_b | 128MB / 槽，含约 93MB 内核模块（触控、fscrypto 等）；**TWRP 就合并在这里**，必须保留全模块 |
 
 ## 刷入
 
@@ -82,16 +82,22 @@ curl -X POST \
   -d '{"ref":"main"}'
 ```
 
-产物 `twrp-PD2314-<date>.img`（约 49MB，纯 recovery 镜像），需再用本地脚本把 ramdisk 定制
-（语言包、启动脚本、钩子等）后刷入。
+产物 `twrp-PD2314-<date>.img`（约 49MB）只是 TWRP ramdisk 的载体，还要两步本地处理：
 
-### 本地定制
+```bash
+# 1) 定制 ramdisk：语言包、启动脚本（挂 vendor/persist、拉起 gatekeeper、MTP/OTG/adb 守护）、
+#    格式化钩子、prop.default 修正、fstab 调整
+python build_ramdisk.py twrp-PD2314-<date>.img boot-twrp.img
 
-`build_ramdisk.py` 把 CI 产物重打包为可刷入的 96MB boot 镜像：叠加中文语言包、启动脚本
-（挂 vendor/persist、拉起 gatekeeper、MTP/OTG/adb 守护）、格式化钩子、`prop.default` 修正、fstab 调整。
+# 2) 合并进 vendor_boot（保留 435 个原厂驱动 + first_stage_ramdisk + DTB），重打 AVB footer
+python tools/build_twrp_in_vendor_boot.py \
+    --twrp boot-twrp.img \
+    --vendor-boot vendor_boot-no-mkp.img \
+    --clean-boot PD2314-boot-clean.img --tag vNNN
+```
 
-双启动镜像由「GSI 基线 + TWRP 镜像」合成：保留基线内核与 AVB，只替换 ramdisk，
-并沿用基线的 `init`（dual_init）与 `init.stock`。
+`boot` 不在本项目的产出范围：它是 GSI 项目的 clean boot（GKI 内核 + 极简 ramdisk + 打过 3 处补丁的
+`init`），只在首次部署或线刷官方固件后刷一次。
 
 ## 关键实现（踩坑结论）
 
@@ -113,6 +119,9 @@ device/vivo/PD2314/    设备树（BoardConfig / device.mk / recovery 资源）
 .github/workflows/     CI 构建
 scripts/               构建期源码补丁（格式化、截图、super 名称、OTG 等）
 ```
+
+配套工具（发布页附带，不在本仓库）：`build_ramdisk.py`（ramdisk 定制）、
+`tools/build_twrp_in_vendor_boot.py`（合并进 vendor_boot）、`tools/fix_vendor_boot_mkp.py`（去 mkp.ko）。
 
 ## 鸣谢
 
