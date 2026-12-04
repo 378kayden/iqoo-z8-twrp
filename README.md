@@ -4,9 +4,9 @@
 
 iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI 构建。
 
-本机**没有独立 recovery 分区**，recovery ramdisk 承载在 `boot` 分区内；且为 A/B 双槽
-（`boot_a` / `boot_b`、`vendor_boot_a` / `vendor_boot_b`）。因此 TWRP 要写入**当前活动槽的
-`boot` 分区**，而不是固定写 `boot_a`。
+本机**没有独立 recovery 分区**。TWRP 以「合并进 `vendor_boot` 的 vendor ramdisk」方式部署，
+`boot` 保持 GKI clean（不含 TWRP），因此 **`adb reboot recovery` 能进 TWRP，正常开机进系统**。
+设备为 A/B 双槽（`boot_a`/`boot_b`、`vendor_boot_a`/`vendor_boot_b`），一律写**当前活动槽**。
 
 ## 开发与验证
 
@@ -25,7 +25,7 @@ iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI
 | FBE 解密：原厂 Android 12 与 GSI（LineageOS 23 / A16） | ✅ |
 | Format Data（含未解密状态、首次即成功） | ✅ |
 | 备份/恢复、zip 卡刷、img 刷写、截图、电量/温度修正、中文界面 | ✅ |
-| 双启动（正常开机进 GSI，组合键/fastboot 进 TWRP） | ✅ |
+| 部署方式：TWRP 在 `vendor_boot`，`boot` 保持 clean | ✅ |
 
 已知限制：
 
@@ -46,35 +46,27 @@ iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI
 
 ## 刷入
 
-先确认当前活动槽，再按槽写入（本机 `slot a` 为常用槽，升级/回滚后可能是 `b`）：
+本项目**只产出 `vendor_boot`**；`boot` 使用 GSI 项目的 clean boot（GKI 内核 + 极简 stock ramdisk）。
 
 ```bash
-fastboot getvar current-slot          # 输出 current-slot: a 或 b
+fastboot getvar current-slot                    # a 或 b
+fastboot flash vendor_boot  vendor_boot-twrp.img
+fastboot reboot
+adb reboot recovery                             # 进 TWRP
 ```
 
-显式写槽名（以活动槽为 a 为例）：
+- 省略槽名由 fastboot 按 `current-slot` 自动选择，避免刷错槽
+- 仅当 `boot` 还是 TWRP 版、或刚线刷过官方固件时，才需要再刷一次 clean boot
+- `vendor_boot` 必须同时满足：全模块（435 个驱动）、去 `mkp.ko`、压缩 ramdisk + boot ramdisk ≤ 79 MB
+
+### 进 fastbootd
 
 ```bash
-fastboot flash boot_a         boot-twrp.img
-fastboot flash vendor_boot_a  vendor_boot-zstd.img    # 仅当 vendor_boot 被原厂/OTA 覆盖过
-fastboot reboot recovery
+adb shell setprop pd2314.fastboot 1      # 或
+adb shell setprop sys.usb.config fastboot
 ```
 
-活动槽为 b 时对应换成 `boot_b` / `vendor_boot_b`。也可以省略槽名，由 fastboot 按
-`current-slot` 自动选择（**推荐**，避免刷错槽）：
-
-```bash
-fastboot flash boot         boot-twrp.img
-fastboot flash vendor_boot  vendor_boot-zstd.img
-fastboot reboot recovery
-```
-
-注意事项：
-
-- **不要刷到非活动槽**（例如当前是 a 却写 `boot_b`）：当场不生效，之后切槽会启动到未定制的镜像
-- 双启动版只刷 `boot`；`vendor_boot` 必须用全模块版（缺模块会触控失灵、解密失败）
-- 刷前备份原厂 `boot` / `vendor_boot`（`fastboot fetch` 或从官方固件提取），失败时可回退
-- 若刚线刷过官方固件或 OTA，`vendor_boot` 会被还原成缺模块的原版，需重新刷一次全模块版
+两种都是原地热切换（约 5 s），无需重启；TWRP 界面「重启 → Fastboot」等效。
 
 ## 构建
 
@@ -103,6 +95,9 @@ curl -X POST \
 
 ## 关键实现（踩坑结论）
 
+0. **TWRP 结构**：`vendor_boot` = 原厂驱动 + TWRP ramdisk（跳过 `init`/`init.stock`/`lib/modules`/
+   `first_stage_ramdisk`）；`boot` = GKI 内核 + 极简 ramdisk + 打过 3 处补丁的 `init`。
+   合并 CPIO 时**不能遇到 `TRAILER!!!` 就停**，否则丢 wrapper/触摸固件（会无限重启）
 1. **解密三件套**：挂载真实 `/vendor`（gatekeeper HAL 在里面）→ 设 `ro.hardware.gatekeeper=trustonic`
    （否则退化成软实现，密码永远错）→ 挂载 `/mnt/vendor/persist`（TEE 要写 `mcRegistry`）
 2. **Format Data**：先停 `/sdcard` bind 守护再卸载（否则 `/data` 永远 busy）；并**无条件**删除 userdata
