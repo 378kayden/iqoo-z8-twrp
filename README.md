@@ -31,6 +31,9 @@ five findings that are not device-specific:
 5. vivo ships `vr.ko` / `vklp.ko` probes in the vendor ramdisk that trip a hardware watchdog on
    root traces — a recovery that ignores them reboots as soon as a root manager opens.
 
+The reasoning behind each of these, the partition constraints that force the design, and the
+current limitations are written up in [docs/DESIGN.md](docs/DESIGN.md).
+
 **Install.** Grab the tagged image from [Releases](https://github.com/378kayden/iqoo-z8-twrp/releases)
 (128 MiB, AVB-signed, SHA-256 published in the release notes), then:
 
@@ -217,6 +220,7 @@ pip install zstandard        # tools/build_twrp_in_vendor_boot.py 需要
 ```
 build_ramdisk.py       ramdisk 定制（语言包、启动脚本、格式化钩子、电量/温度修正）
 tools/                 build_twrp_in_vendor_boot.py：合并进 vendor_boot、重打 AVB footer
+docs/DESIGN.md         设计说明：为什么把 recovery 放进 vendor_boot、五条可复用结论、已知限制
 device/vivo/PD2314/    设备树（BoardConfig / device.mk / recovery 资源）
 .github/workflows/     CI 构建
 scripts/               构建期源码补丁（格式化、截图、super 名称、OTG 等）
