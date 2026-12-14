@@ -1,2 +1,6 @@
 out/
 *.zip
+__pycache__/
+*.pyc
+release/
+originals/

@@ -111,6 +111,27 @@ python tools/build_twrp_in_vendor_boot.py \
 `boot` 不在本项目的产出范围：它是 GSI 项目的 clean boot（GKI 内核 + 极简 ramdisk + 打过 3 处补丁的
 `init`），只在首次部署或线刷官方固件后刷一次。
 
+### 依赖与本地素材
+
+```bash
+pip install zstandard        # tools/build_twrp_in_vendor_boot.py 需要
+```
+
+两个脚本都要用 AOSP 的 `avbtool.py`，默认读 `tools/avbtool.py`（可取自 AOSP `external/avb`，
+或用 `--avbtool` 指定别处的副本）。
+
+以下素材来自**你自己的原厂固件 / 底包**，仓库不收录（厂商二进制，仅本地使用）：
+
+| 路径（相对仓库根） | 来源 |
+|---|---|
+| `originals/boot_a-original.img` | 原厂固件里的 `boot_a`；也可用环境变量 `PD2314_BOOT_BASE` 指定 |
+| `vtsbin/vts_app` | `/vendor/bin/vts_app`（触摸固件刷新工具） |
+| `vendorlibs/libvts.so`、`libvts_vdtf.so` | `/vendor/lib64/` |
+| `tpfw/TP-FW-*.bin`、`vivo_ram_*.bin`、`aw8697_haptic.bin` | `/vendor/firmware/` |
+
+`--vendor-boot` 需要**已去掉 `mkp.ko`** 的原厂 `vendor_boot`（去 `mkp.ko` 的小工具尚未收录，
+用任意 cpio 编辑器删掉该条目重打包即可）。
+
 ## 关键实现（踩坑结论）
 
 0. **TWRP 结构**：`vendor_boot` = 原厂驱动 + TWRP ramdisk（跳过 `init`/`init.stock`/`lib/modules`/
@@ -148,13 +169,14 @@ python tools/build_twrp_in_vendor_boot.py \
 ## 目录
 
 ```
+build_ramdisk.py       ramdisk 定制（语言包、启动脚本、格式化钩子、电量/温度修正）
+tools/                 build_twrp_in_vendor_boot.py：合并进 vendor_boot、重打 AVB footer
 device/vivo/PD2314/    设备树（BoardConfig / device.mk / recovery 资源）
 .github/workflows/     CI 构建
 scripts/               构建期源码补丁（格式化、截图、super 名称、OTG 等）
 ```
 
-配套工具（随 Release 附带，不在本仓库）：`build_ramdisk.py`（ramdisk 定制）、
-`tools/build_twrp_in_vendor_boot.py`（合并进 vendor_boot）、`tools/fix_vendor_boot_mkp.py`（去 mkp.ko）。
+仓库只包含**代码**：原厂内核、触摸/振动固件等厂商二进制不在库内，需自行从固件提取（见上方「依赖与本地素材」）。
 
 ## 许可
 
