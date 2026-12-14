@@ -2,6 +2,52 @@
 
 [![build](https://github.com/378kayden/iqoo-z8-twrp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/378kayden/iqoo-z8-twrp/actions/workflows/build.yml)
 
+## English
+
+**Custom recovery for a device that has no recovery partition.** iQOO Z8 (vivo V2314A / PD2314,
+MediaTek MT6895) ships without a standalone `recovery` partition. Instead of replacing `boot`,
+this project merges TWRP into the **vendor ramdisk inside `vendor_boot`** and leaves `boot` a clean
+GKI image — so `adb reboot recovery` boots TWRP, normal boot is untouched, and Magisk can still
+patch `boot` without losing recovery. Active A/B slot is detected at flash time; nothing is hardcoded.
+
+**Validated on retail hardware** (stock Android 12 and a LineageOS 23 / A16 GSI): touch, display,
+keys, adb, MTP, USB-OTG (UTF-8 filenames, auto-unmount on removal), fastbootd hot-switch, FBE
+decryption via Trustonic gatekeeper, Format Data (including the still-encrypted case),
+backup/restore, zip flashing, image flashing, screenshots, battery/temperature correction,
+Chinese UI.
+
+**Why it matters beyond one device.** `vendor_boot`-based MediaTek/vivo GKI devices have almost no
+public documentation for running a custom recovery without sacrificing `boot`. The repo records
+five findings that are not device-specific:
+
+1. Put recovery in `vendor_boot`, keep `boot` clean — removes the Magisk-vs-TWRP trade-off.
+2. Never stop CPIO merging at `TRAILER!!!`: later entries carry touch firmware and wrappers, and
+   dropping them produces a boot loop with no error message.
+3. FBE: mount the real `/vendor`, set `ro.hardware.gatekeeper=trustonic`, and mount
+   `/mnt/vendor/persist` — otherwise gatekeeper silently degrades to a software implementation and
+   every pattern is reported as "wrong".
+4. Format Data: remove the userdata dm mapping unconditionally, or mkfs fails with
+   `In use by the system` while `data` is still encrypted.
+5. vivo ships `vr.ko` / `vklp.ko` probes in the vendor ramdisk that trip a hardware watchdog on
+   root traces — a recovery that ignores them reboots as soon as a root manager opens.
+
+**Install.** Grab the tagged image from [Releases](https://github.com/378kayden/iqoo-z8-twrp/releases)
+(128 MiB, AVB-signed, SHA-256 published in the release notes), then:
+
+```bash
+fastboot getvar current-slot
+fastboot flash vendor_boot vendor_boot-twrp-PD2314-<tag>.img
+```
+
+**Build.** GitHub Actions (`workflow_dispatch`) produces the TWRP ramdisk carrier; `build_ramdisk.py`
+customises it (language pack, boot wrapper, format hook) and `tools/build_twrp_in_vendor_boot.py`
+merges it into the vendor ramdisk and re-signs the AVB footer. Both tools live in this repo; vendor
+binaries are not redistributed — see 依赖与本地素材 below.
+
+---
+
+## 中文说明
+
 iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI 构建。
 
 本机**没有独立 recovery 分区**。TWRP 以「合并进 `vendor_boot` 的 vendor ramdisk」方式部署，
