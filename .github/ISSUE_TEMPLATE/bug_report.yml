@@ -1,0 +1,64 @@
+name: Bug report
+description: TWRP 启动、触控、解密、MTP、格式化等功能异常
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        刷机有风险。反馈前请确认你刷的是 **Release 里的 `vendor_boot-twrp` 镜像**，
+        而不是 Actions 里那个 49MB 的构建产物（那是载体，不能直接刷）。
+  - type: input
+    id: tag
+    attributes:
+      label: 镜像版本
+      description: Release 里的 tag 或文件名，例如 v116 / vendor_boot-twrp-PD2314-v116.img
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: 系统固件
+      description: 原厂固件版本或 GSI 名称，例如 PD2314 A12 (F.xx) / LineageOS 23 A16 GSI
+    validations:
+      required: true
+  - type: dropdown
+    id: slot
+    attributes:
+      label: 当前槽位
+      options: ['a', 'b', '不确定']
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: 出问题的功能
+      options:
+        - 开机 / 无法进入 TWRP
+        - 触控 / 显示
+        - FBE 解密
+        - Format Data
+        - MTP / USB
+        - OTG
+        - fastbootd
+        - 备份 / 恢复 / 刷写
+        - 其它
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. fastboot flash vendor_boot ...
+        2. adb reboot recovery
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志
+      description: recovery 日志（/tmp/recovery.log）、`dmesg` 或截图
+      render: shell
+    validations:
+      required: false

@@ -5,15 +5,13 @@
 iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI 构建。
 
 本机**没有独立 recovery 分区**。TWRP 以「合并进 `vendor_boot` 的 vendor ramdisk」方式部署，
-`boot` 保持 GKI clean（不含 TWRP），因此 **`adb reboot recovery` 能进 TWRP，正常开机进系统**。
+`boot` 保持 GKI clean（不含 TWRP），因此 **`adb reboot recovery` 能进 TWRP，正常开机进系统**，
+Magisk 后续对 `boot` 打补丁也不会覆盖掉 recovery。
 设备为 A/B 双槽（`boot_a`/`boot_b`、`vendor_boot_a`/`vendor_boot_b`），一律写**当前活动槽**。
 
-## 开发与验证
-
-本项目由 **DeepSeek** 完成（设备树、CI 补丁、ramdisk 启动脚本与全部排障），
-所列功能均已在本机 **iQOO Z8（PD2314）真机逐项验证**，不是未测试的推测配置。
-
 ## 当前状态
+
+以下功能均在 iQOO Z8（PD2314，原厂 Android 12 与 GSI）真机上逐项验证。
 
 | 功能 | 状态 |
 |---|---|
@@ -33,6 +31,44 @@ iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI
 - 同一会话内「停用 MTP → 再启用」不恢复，需重启 recovery
 - 控制台日志与解密页为英文（TWRP 机制）；主界面中文
 
+## 下载与刷入
+
+### 从 Release 获取
+
+可刷镜像发布在 [Releases](https://github.com/378kayden/iqoo-z8-twrp/releases) 页，
+文件名形如 `vendor_boot-twrp-PD2314-<tag>.img`，每个版本附 `sha256`。
+
+> ⚠️ Actions 构建产物（约 49MB 的 `twrp-PD2314-<date>.img`）**不是**可刷镜像，
+> 只是 TWRP ramdisk 的载体，必须再走下方「构建 → 两步本地处理」才会得到可刷的 `vendor_boot`。
+
+```bash
+fastboot getvar current-slot                    # a 或 b
+fastboot flash vendor_boot  vendor_boot-twrp-PD2314-<tag>.img
+fastboot reboot
+adb reboot recovery                             # 进 TWRP
+```
+
+- 省略槽名由 fastboot 按 `current-slot` 自动选择，避免刷错槽
+- 仅当 `boot` 还是 TWRP 版、或刚线刷过官方固件时，才需要再刷一次 clean boot
+- `vendor_boot` 必须同时满足：全模块（435 个驱动）、去 `mkp.ko`、压缩 ramdisk + boot ramdisk ≤ 79 MB
+
+### 回滚
+
+```bash
+fastboot flash vendor_boot <官方固件里解出的 vendor_boot.img>
+```
+
+官方固件可由 vivo 官方渠道获取后解包；刷回后 recovery 恢复为原厂行为，不影响已解锁的 bootloader。
+
+### 进 fastbootd
+
+```bash
+adb shell setprop pd2314.fastboot 1      # 或
+adb shell setprop sys.usb.config fastboot
+```
+
+两种都是原地热切换（约 5 s），无需重启；TWRP 界面「重启 → Fastboot」等效。
+
 ## 硬件 / 分区要点
 
 | 项 | 值 |
@@ -43,30 +79,6 @@ iQOO Z8（vivo V2314A / PD2314，天玑 8200 / MT6895）的 TWRP 设备树与 CI
 | data | f2fs + FBE（inlinecrypt），metadata 加密 |
 | boot_a / boot_b | 96MB / 槽，**clean boot**：GKI `5.10.269` 内核 + 极简 ramdisk（不含 TWRP）；TWRP 不在 boot 里 |
 | vendor_boot_a / vendor_boot_b | 128MB / 槽，含约 93MB 内核模块（触控、fscrypto 等）；**TWRP 就合并在这里**，必须保留全模块 |
-
-## 刷入
-
-本项目**只产出 `vendor_boot`**；`boot` 使用 GSI 项目的 clean boot（GKI 内核 + 极简 stock ramdisk）。
-
-```bash
-fastboot getvar current-slot                    # a 或 b
-fastboot flash vendor_boot  vendor_boot-twrp.img
-fastboot reboot
-adb reboot recovery                             # 进 TWRP
-```
-
-- 省略槽名由 fastboot 按 `current-slot` 自动选择，避免刷错槽
-- 仅当 `boot` 还是 TWRP 版、或刚线刷过官方固件时，才需要再刷一次 clean boot
-- `vendor_boot` 必须同时满足：全模块（435 个驱动）、去 `mkp.ko`、压缩 ramdisk + boot ramdisk ≤ 79 MB
-
-### 进 fastbootd
-
-```bash
-adb shell setprop pd2314.fastboot 1      # 或
-adb shell setprop sys.usb.config fastboot
-```
-
-两种都是原地热切换（约 5 s），无需重启；TWRP 界面「重启 → Fastboot」等效。
 
 ## 构建
 
@@ -112,6 +124,27 @@ python tools/build_twrp_in_vendor_boot.py \
    因此 `adb` 触发走 `sys.powerctl reboot,fastboot`，界面里的 Fastboot 才是热切换
 4. **语言**：`TW_DEFAULT_LANGUAGE := zh_CN`；TWRP 首帧用 `en.xml` 构建主题，所以解密页为英文
 
+## 对其它机型的复用价值
+
+方案本身不绑定 PD2314，以下几条对**同期 MTK / vivo 系 GKI 机型**（无独立 recovery 分区、
+`vendor_boot` 里塞满厂商模块）可直接复用：
+
+- **vendor_boot 部署模式**：TWRP 只改 `vendor_boot`、`boot` 保持 clean GKI，避免「TWRP 占 boot
+  导致 Magisk 二选一」，也让 OTA / 系统更新后 recovery 不丢。
+- **CPIO 合并陷阱**：`vendor_boot` 的 vendor ramdisk 里有 435 个厂商模块与 `first_stage_ramdisk`，
+  合并时早停会丢 wrapper 与触摸固件，现象是无限重启——这点与机型无关。
+- **FBE 解密**：`/vendor` 必须挂真实分区 + `ro.hardware.gatekeeper=trustonic` + `/mnt/vendor/persist`，
+  否则 TEE 走软实现，表现为「密码永远错」，而不是报错。
+- **Format Data**：无条件清 userdata 的 dm 映射，绕开 `In use by the system`。
+- **vivo 特有坑**：`vendor_boot` 里的 `vr.ko` / `vklp.ko` 探针会在检测到 root 痕迹时触发看门狗复位；
+  同类机型在移植时需要在 ramdisk 侧处理，否则表现为「开管理器就重启」。
+
+## 维护
+
+- 问题反馈请用 Issue 模板，附上**固件版本、当前 slot、刷入的 tag、`dmesg` 或 recovery 日志**。
+- 版本变化记录在 [CHANGELOG.md](CHANGELOG.md)。
+- 欢迎其它 PD2314 用户提交固件差异反馈与 PR（尤其不同系统版本下的 FBE / MTP 表现）。
+
 ## 目录
 
 ```
@@ -120,8 +153,13 @@ device/vivo/PD2314/    设备树（BoardConfig / device.mk / recovery 资源）
 scripts/               构建期源码补丁（格式化、截图、super 名称、OTG 等）
 ```
 
-配套工具（发布页附带，不在本仓库）：`build_ramdisk.py`（ramdisk 定制）、
+配套工具（随 Release 附带，不在本仓库）：`build_ramdisk.py`（ramdisk 定制）、
 `tools/build_twrp_in_vendor_boot.py`（合并进 vendor_boot）、`tools/fix_vendor_boot_mkp.py`（去 mkp.ko）。
+
+## 许可
+
+代码以 [MIT](LICENSE) 授权。仓库内 `device/vivo/PD2314/prebuilt/` 下的预编译内核镜像来自设备原厂固件，
+其授权归原厂，本项目仅为构建兼容性而保留。
 
 ## 鸣谢
 
